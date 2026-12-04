@@ -537,3 +537,10 @@ html, body { touch-action: manipulation; -webkit-tap-highlight-color: transparen
   input[type=range] { height: 32px; }
   .side { height: auto; max-height: none; }
 }
+
+/* Phone: keep the hero hole cards readable above the name plate */
+@media (max-width: 600px) {
+  .seat.hero .hole { margin-bottom: -2px; }
+  .seat .hole { margin-bottom: -6px; }
+  .seat.hero .pos-badge { position: static; }
+}
