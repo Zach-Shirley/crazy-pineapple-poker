@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { sfx } from './sound';
 import type { Card as CardT } from '../engine/cards';
 import type { TableView } from '../engine/view';
 import { bestDiscard } from '../variant/crazy-pineapple';
@@ -22,9 +23,12 @@ export function DiscardPanel({ view, onChoose, fourColor }: { view: TableView; o
     setLeft(DISCARD_SECONDS);
     if (!d.mustChoose) return;
     const t0 = Date.now();
+    let lastTick = 99;
     const iv = setInterval(() => {
       const rem = Math.max(0, DISCARD_SECONDS - (Date.now() - t0) / 1000);
       setLeft(rem);
+      const sec = Math.ceil(rem);
+      if (rem > 0 && sec <= 5 && sec < lastTick) { lastTick = sec; sfx.tick(); }
       if (rem <= 0 && !done.current && hole.length === 3) {
         done.current = true;
         const opp = Math.max(1, view.players.filter((p) => p.id !== me?.id && !p.folded).length);
