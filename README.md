@@ -24,6 +24,11 @@ Before the flop a bot judges its best two of three cards and plays a little loos
 - All-in before the flop: everyone still discards, then the board runs out.
 - The discard is part of the engine (`rules.holeCards`, a decision phase with `when: 'flop'`), so other variants can use it.
 
+## Extras
+
+- **Discard coach:** the Hint button on the discard panel runs a quick simulation and highlights the card to throw, with the odds of that discard against the worst one.
+- **Stats tab:** your win rate, net chips and a hand-by-hand history, kept across reloads.
+
 ## Verification
 
 - `npm test`: starter tests plus 20 for this variant: dealing three cards, the discard opening only after the flop and only for live players, secrecy, discards leaving the deck, all-in runouts, chip conservation, the discard choice for each bot level, and 400 bot hands with every chip counted.

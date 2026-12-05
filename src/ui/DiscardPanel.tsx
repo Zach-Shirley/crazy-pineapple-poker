@@ -15,11 +15,13 @@ export function DiscardPanel({ view, onChoose, fourColor }: { view: TableView; o
   const hole = (me?.hole ?? []).filter((c): c is CardT => c !== null);
   const [left, setLeft] = useState(DISCARD_SECONDS);
   const [picked, setPicked] = useState<number | null>(null);
+  const [hint, setHint] = useState<{ index: number; equities: number[] } | null>(null);
   const done = useRef(false);
 
   useEffect(() => {
     done.current = false;
     setPicked(null);
+    setHint(null);
     setLeft(DISCARD_SECONDS);
     if (!d.mustChoose) return;
     const t0 = Date.now();
@@ -37,6 +39,11 @@ export function DiscardPanel({ view, onChoose, fourColor }: { view: TableView; o
     }, 200);
     return () => clearInterval(iv);
   }, [d.mustChoose, view.handNumber, view.viewerId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const showHint = () => {
+    const opp = Math.max(1, view.players.filter((p) => p.id !== me?.id && !p.folded).length);
+    setHint(bestDiscard(hole, view.board, opp, 400, Math.random, VARIANT.rules));
+  };
 
   const choose = (k: number) => {
     if (!d.mustChoose || done.current) return;
@@ -68,12 +75,21 @@ export function DiscardPanel({ view, onChoose, fourColor }: { view: TableView; o
           <div className="dp-timer"><i style={{ width: `${(left / DISCARD_SECONDS) * 100}%` }} /><span>{Math.ceil(left)}s</span></div>
           <div className="discard-row">
             {hole.map((c, k) => (
-              <button key={`${c}`} className={`discard-card ${picked === k ? 'gone' : picked !== null ? 'kept' : ''}`} onClick={() => choose(k)}>
+              <button key={`${c}`} className={`discard-card ${picked === k ? 'gone' : picked !== null ? 'kept' : ''} ${hint?.index === k && picked === null ? 'hinted' : ''}`} onClick={() => choose(k)}>
                 <Card card={c} size="lg" fourColor={fourColor} />
-                <span className="discard-tag">Discard <kbd>{k + 1}</kbd></span>
+                <span className="discard-tag">{hint?.index === k && picked === null ? 'Suggested' : 'Discard'} <kbd>{k + 1}</kbd></span>
               </button>
             ))}
           </div>
+          {picked === null && (
+            <div className="dp-hint">
+              {hint ? (
+                <span>Coach: keep the pair that wins most often. Throwing card {hint.index + 1} leaves you about {Math.round(hint.equities[hint.index] * 100)}% against the field{hint.equities.length > 1 ? `, versus ${Math.round(Math.min(...hint.equities) * 100)}% for the worst discard` : ''}.</span>
+              ) : (
+                <button className="icon-btn" onClick={showHint}>Hint</button>
+              )}
+            </div>
+          )}
         </>
       ) : (
         <div className="dp-wait">
