@@ -567,3 +567,7 @@ html, body { touch-action: manipulation; -webkit-tap-highlight-color: transparen
 /* Discard coach */
 .discard-card.hinted { box-shadow: 0 0 0 2px var(--gold), 0 0 22px rgba(240, 195, 106, 0.55); border-radius: 10px; }
 .dp-hint { margin-top: 8px; display: flex; justify-content: center; font-size: 12.5px; color: #e9d9db; text-align: center; line-height: 1.4; }
+
+.discard-acc { margin-top: 8px; }
+.discard-acc h4 { margin: 6px 0; font-size: 0.85rem; opacity: 0.8; }
+.hist-d { opacity: 0.75; }

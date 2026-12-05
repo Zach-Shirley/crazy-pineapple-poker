@@ -4,6 +4,7 @@ import { VARIANT } from '../variant';
 import { describeEvents } from './format';
 import { StatsPanel } from './StatsPanel';
 import type { HandRecord } from './stats';
+import { getDiscardReview } from './discardReview';
 
 export function SidePanel({ snap, history }: { snap: Snapshot; history: HandRecord[] }) {
   const [tab, setTab] = useState<'log' | 'stats' | 'rules'>('log');
@@ -23,7 +24,11 @@ function Log({ snap }: { snap: Snapshot }) {
   const ref = useRef<HTMLDivElement>(null);
   const view = snap.view;
   const name = (id: string) => (id === snap.viewerId && snap.players.filter((p) => p.isHuman).length === 1 ? 'You' : snap.players.find((p) => p.id === id)?.name ?? id);
-  const lines = view ? describeEvents(view.events, name) : [];
+  const lines = view ? describeEvents(view.events, name, (id) => {
+    if (id !== snap.viewerId) return undefined;
+    const r = getDiscardReview(view.handNumber, id);
+    return r?.card ? { index: r.chosen, card: r.card } : undefined;
+  }) : [];
   useEffect(() => {
     ref.current?.scrollTo({ top: ref.current.scrollHeight });
   }, [lines.length]);

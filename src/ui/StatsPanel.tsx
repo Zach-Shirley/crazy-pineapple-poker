@@ -1,6 +1,7 @@
 import type { Snapshot } from '../host/table';
 import { chips } from './format';
 import type { HandRecord } from './stats';
+import { discardMarker, summarizeDiscards, type DiscardReview } from './discardMath';
 
 function signed(n: number) {
   return `${n > 0 ? '+' : n < 0 ? '−' : ''}${chips(Math.abs(n))}`;
@@ -22,6 +23,8 @@ export function StatsPanel({ snap, history }: { snap: Snapshot; history: HandRec
         const folds = history.filter((h) => h.folded.includes(id)).length;
         let streak = 0;
         for (let i = history.length - 1; i >= 0 && history[i].won[id]; i--) streak++;
+        const reviews = history.map((h) => h.discards?.[id]).filter((r): r is DiscardReview => !!r);
+        const ds = summarizeDiscards(reviews);
         return (
           <div key={id} className="stat-block">
             <h3>{label(id)}</h3>
@@ -34,6 +37,16 @@ export function StatsPanel({ snap, history }: { snap: Snapshot; history: HandRec
               <div><b>{Math.round((folds / played) * 100)}%</b><span>Folded</span></div>
               {streak > 1 && <div><b>{streak}</b><span>Win streak</span></div>}
             </div>
+            {ds.count > 0 && (
+              <div className="discard-acc">
+                <h4>Discard accuracy</h4>
+                <div className="stats-grid">
+                  <div><b>{ds.matched}/{ds.count}</b><span>Matched best</span></div>
+                  <div><b>{Math.round((ds.matched / ds.count) * 100)}%</b><span>Accuracy</span></div>
+                  <div><b>{ds.avgLost.toFixed(1)}</b><span>Avg points lost</span></div>
+                </div>
+              </div>
+            )}
           </div>
         );
       })}
@@ -46,7 +59,7 @@ export function StatsPanel({ snap, history }: { snap: Snapshot; history: HandRec
           return (
             <div key={h.hand} className="hist-row">
               <span className="hist-n">#{h.hand}</span>
-              <span className="hist-r">{result}</span>
+              <span className="hist-r">{result}{h.discards?.[id] && <small className="hist-d"> · {discardMarker(h.discards[id])}</small>}</span>
               <b className={(h.net[id] ?? 0) >= 0 ? 'pos' : 'neg'}>{signed(h.net[id] ?? 0)}</b>
             </div>
           );

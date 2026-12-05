@@ -4,7 +4,8 @@ import type { Card as CardT } from '../engine/cards';
 import type { TableView } from '../engine/view';
 import { bestDiscard } from '../variant/crazy-pineapple';
 import { VARIANT } from '../variant';
-import { Card } from './Card';
+import { Card, cardText } from './Card';
+import { recordDiscardReview } from './discardReview';
 
 export const DISCARD_SECONDS = 20;
 
@@ -34,7 +35,9 @@ export function DiscardPanel({ view, onChoose, fourColor }: { view: TableView; o
       if (rem <= 0 && !done.current && hole.length === 3) {
         done.current = true;
         const opp = Math.max(1, view.players.filter((p) => p.id !== me?.id && !p.folded).length);
-        onChoose(`d${bestDiscard(hole, view.board, opp, 150, Math.random, VARIANT.rules).index}`);
+        const rv = bestDiscard(hole, view.board, opp, 300, Math.random, VARIANT.rules);
+        recordDiscardReview(view.handNumber, view.viewerId!, { chosen: rv.index, best: rv.index, equities: rv.equities, card: cardText(hole[rv.index]) });
+        onChoose(`d${rv.index}`);
       }
     }, 200);
     return () => clearInterval(iv);
@@ -49,6 +52,11 @@ export function DiscardPanel({ view, onChoose, fourColor }: { view: TableView; o
     if (!d.mustChoose || done.current) return;
     done.current = true;
     setPicked(k);
+    if (hole.length === 3 && view.viewerId) {
+      const opp = Math.max(1, view.players.filter((p) => p.id !== me?.id && !p.folded).length);
+      const rv = bestDiscard(hole, view.board, opp, 300, Math.random, VARIANT.rules);
+      recordDiscardReview(view.handNumber, view.viewerId, { chosen: k, best: rv.index, equities: rv.equities, card: cardText(hole[k]) });
+    }
     setTimeout(() => onChoose(`d${k}`), 280);
   };
 

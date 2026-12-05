@@ -12,7 +12,7 @@ export interface LogLine {
 }
 
 /** Human-readable action log for a hand. */
-export function describeEvents(events: HandEvent[], name: (id: string) => string): LogLine[] {
+export function describeEvents(events: HandEvent[], name: (id: string) => string, ownDiscard?: (id: string) => { index: number; card: string } | undefined): LogLine[] {
   const out: LogLine[] = [];
   // "You call" vs "Vera calls": drop the third-person s for you.
   const say = (id: string, verb: string) => `${name(id)} ${name(id) === 'You' ? verb.slice(0, -1) : verb}`;
@@ -47,7 +47,10 @@ export function describeEvents(events: HandEvent[], name: (id: string) => string
         out.push({ kind: 'street', text: `${e.ids.map(name).join(' and ')} must choose` });
         break;
       case 'discard':
-        out.push({ kind: 'result', id: e.id, text: `${say(e.id, 'discards')} a card` });
+        {
+          const own = ownDiscard?.(e.id);
+          out.push({ kind: 'result', id: e.id, text: own ? `${say(e.id, 'discards')} card ${own.index + 1} (${own.card})` : `${say(e.id, 'discards')} a card` });
+        }
         break;
       case 'reveal':
         if (e.phase === 'discard') break;

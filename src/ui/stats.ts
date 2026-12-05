@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Snapshot } from '../host/table';
 import { loadJSON, saveJSON } from '../host/settings';
+import type { DiscardReview } from './discardMath';
+import { clearDiscardReviews, reviewsForHand } from './discardReview';
 
 export interface HandRecord {
   hand: number;
@@ -11,12 +13,14 @@ export interface HandRecord {
   /** Players who folded this hand. */
   folded: string[];
   pot: number;
+  /** Review of each human's own discard this hand, by player id. */
+  discards?: Record<string, DiscardReview>;
 }
 
 interface Stored { history: HandRecord[]; last: { hand: number; stacks: Record<string, number> } | null }
 const KEY = 'history';
 /** Called when a brand-new game starts, so a resumed game keeps its history and a new one does not. */
-export function clearHistory() { saveJSON(KEY, null); }
+export function clearHistory() { saveJSON(KEY, null); clearDiscardReviews(); }
 
 /** Records one entry per finished hand. Lives only for the game in progress. */
 export function useHistory(snap: Snapshot): HandRecord[] {
@@ -42,7 +46,8 @@ export function useHistory(snap: Snapshot): HandRecord[] {
       } else if (e.t === 'action' && e.type === 'fold') folded.push(e.id);
     }
     last.current = { hand: v.handNumber, stacks };
-    const rec: HandRecord = { hand: v.handNumber, net, won, folded, pot };
+    const discards = reviewsForHand(v.handNumber);
+    const rec: HandRecord = { hand: v.handNumber, net, won, folded, pot, ...(Object.keys(discards).length ? { discards } : {}) };
     setHistory((h) => {
       const next = [...h, rec].slice(-200);
       saveJSON(KEY, { history: next, last: last.current } satisfies Stored);
